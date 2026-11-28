@@ -66,10 +66,10 @@
         <tr><td>③ 17 行只读诊断统计塞进设置面板；footer「明细」打开的也是它</td><td><code>App.tsx:5592-5680</code> · <code>App.tsx:7927</code> → <code>7985</code></td><td>整体迁往独立「会话明细」页</td><td>迁往明细 Tab</td></tr>
         <tr><td>④ 执行轨迹独占顶部工具栏入口，与面板互斥抢位</td><td><code>App.tsx:6885-6896</code> · <code>ExecutionTracePanel.tsx</code></td><td>按钮移除，轨迹并入明细页底部区块</td><td>按钮移除，轨迹成为 Tab 3</td></tr>
         <tr><td>⑤ 工具目录只有原生扁平名单，skills / extension 工具不可见</td><td><code>App.tsx:9560-9591</code>（<code>get_available_tools</code>）</td><td>明细页按来源分组展示（原生 / 扩展 / MCP）</td><td>同左（明细 Tab）</td></tr>
-        <tr><td>⑥ 上下文只有用量条，system prompt / AGENTS.md / skills 构成无处可看</td><td><code>App.tsx:9451-9470</code></td><td>明细页「System Prompt 构成」卡片（含 token 估算）</td><td>同左（明细 Tab）</td></tr>
+        <tr><td>⑥ 上下文只有用量条，首轮注入 / AGENTS.md / skills 构成无处可看</td><td><code>App.tsx:9451-9470</code></td><td>明细页「首轮注入」卡片（含 token 估算）；skills 归入「工具与扩展」</td><td>同左（明细 Tab）</td></tr>
       </tbody>
     </table>
-    <div class="flow">交互关系：<b>运行时设置</b>（调整默认值）<span class="arrow">→</span> 结果反映到 <b>会话明细</b>（只读）<span class="arrow">→</span> 执行轨迹是明细的一部分，顶部入口移除</div>
+    <div class="flow">交互关系：<b>运行时设置</b>（只留可调项，无任何展示内容）<span class="arrow">→</span> 结果反映到 <b>会话明细</b>（只读，含「首轮注入」与「工具与扩展」两组上下文）<span class="arrow">→</span> 执行轨迹是明细的一部分，顶部入口移除，设置内无轨迹条目</div>
   </div>
 
   <div class="evidence">

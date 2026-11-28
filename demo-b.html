@@ -219,16 +219,17 @@
                 <div class="stat-row"><span>协议 / 结算</span><strong>0.13.0 · agent_settled</strong></div>
               </div>
               <div class="d-sec">
-                <div class="panel-heading"><h3>System Prompt 构成</h3></div>
-                <div class="ctx-card"><div class="ctx-head"><span id="ic-base"></span>基础 system prompt<span class="chip neutral">内置</span></div><div class="ctx-desc">rpi agent 主提示词（工具协议与安全规则）</div><div class="ctx-meta"><span><b>2,140</b> tok</span></div></div>
+                <div class="panel-heading"><h3>首轮注入</h3></div>
+                <div class="ctx-card"><div class="ctx-head"><span id="ic-base"></span>内置提示词<span class="chip neutral">内置</span></div><div class="ctx-desc">rpi agent 主提示词（工具协议与安全规则）</div><div class="ctx-meta"><span><b>2,140</b> tok</span></div></div>
                 <div class="ctx-card"><div class="ctx-head"><span id="ic-append"></span>APPEND_SYSTEM.md<span class="chip">项目 · 生效</span></div><div class="ctx-desc">pi-rust 云机开发约束</div><div class="ctx-meta"><span><b>1,876</b> tok</span><span>.rpi/APPEND_SYSTEM.md</span></div></div>
                 <div class="ctx-card"><div class="ctx-head"><span id="ic-agents"></span>AGENTS.md<span class="chip">父目录 · 生效</span></div><div class="ctx-desc">云机工作规则（构建 / swap / 预算）</div><div class="ctx-meta"><span><b>2,412</b> tok</span><span>~/work/AGENTS.md</span></div></div>
-                <div class="ctx-card"><div class="ctx-head"><span id="ic-skills"></span>Skills<span class="chip">14 可用 · 0 注入</span></div><div class="ctx-desc">命中触发时 SKILL.md 全文注入 prompt。</div></div>
+                
               </div>
               <div class="d-sec">
                 <div class="panel-heading"><h3>工具与扩展</h3></div>
+                <div class="ctx-card" style="margin-top:0"><div class="ctx-head"><span id="ic-skills"></span>skills<span class="chip">14</span></div><div class="ctx-desc">按需触发；命中时 SKILL.md 全文注入该轮请求。</div></div>
                 <div class="chip-row" id="bd-tools"><span class="chip">read</span><span class="chip">edit</span><span class="chip">bash</span><span class="chip neutral">todo · 关</span><span class="chip">webfetch</span></div>
-                <div class="ctx-card" style="margin-top:8px"><div class="ctx-head"><span id="ic-ext"></span>生效扩展<span class="chip neutral">4</span></div><div class="ctx-desc">rpi-todo · rpi-webfetch · rpi-lens · rpi-run-stats</div></div>
+                <div class="ctx-card" style="margin-top:8px"><div class="ctx-head"><span id="ic-ext"></span>extensions<span class="chip neutral">4</span></div><div class="ctx-desc">rpi-todo · rpi-webfetch · rpi-lens · rpi-run-stats</div></div>
               </div>
               <div class="d-sec">
                 <div class="panel-heading"><h3>会话诊断</h3></div>

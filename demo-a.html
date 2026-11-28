@@ -63,7 +63,6 @@
   <div class="try" id="trybar">
     <button type="button" id="t-settings" class="on">右侧：运行时设置</button>
     <button type="button" id="t-details">右侧：会话明细（footer「明细」）</button>
-    <button type="button" id="t-trace">明细 → 执行轨迹区块</button>
   </div>
 
   <div class="stage" style="margin-top:12px">
@@ -207,10 +206,6 @@
             <button type="button" class="danger-button" id="a-clearpref">清除本项目模型 / 思考偏好</button>
             <p class="muted">默认值只作用于未来新会话；已有会话保持不变。</p>
 
-            <div class="d-sec">
-              <div class="panel-heading"><h3><span id="trace-ic-mini"></span>执行轨迹</h3></div>
-              <div class="trace-mini">最近一次运行 <b>5 步 · 5.00s</b><button type="button" style="margin-left:auto;font-size:11px;padding:5px 10px" id="a-open-trace">在明细中查看</button></div>
-            </div>
           </aside>
 
           <!-- ============ RIGHT SLOT: session details ============ -->
@@ -238,27 +233,22 @@
             </div>
 
             <div class="d-sec">
-              <div class="panel-heading"><h3>System Prompt 构成</h3></div>
-              <p class="hint">按注入顺序列出本次会话实际生效的 prompt 来源。</p>
+              <div class="panel-heading"><h3>首轮注入</h3></div>
+              <p class="hint">新会话第一个请求携带的全部注入，按注入顺序排列。skills 按需触发，不在其中。</p>
               <div class="ctx-card">
-                <div class="ctx-head"><span id="ic-base"></span>基础 system prompt<span class="chip neutral">内置</span></div>
-                <div class="ctx-desc">rpi agent 主提示词（含工具协议与安全规则）</div>
+                <div class="ctx-head"><span id="ic-base"></span>内置提示词<span class="chip neutral">内置</span></div>
+                <div class="ctx-desc">rpi agent 主提示词（工具协议与安全规则）</div>
                 <div class="ctx-meta"><span><b>2,140</b> tok</span></div>
               </div>
               <div class="ctx-card">
                 <div class="ctx-head"><span id="ic-append"></span>APPEND_SYSTEM.md<span class="chip">项目 · 生效</span></div>
-                <div class="ctx-desc">pi-rust 云机开发约束（cargo 单进程 / target 缓存 / 释放边界）</div>
+                <div class="ctx-desc">cargo 单进程 / target 缓存 / 释放边界</div>
                 <div class="ctx-meta"><span><b>1,876</b> tok</span><span>.rpi/APPEND_SYSTEM.md</span></div>
               </div>
               <div class="ctx-card">
                 <div class="ctx-head"><span id="ic-agents"></span>AGENTS.md<span class="chip">父目录 · 生效</span></div>
-                <div class="ctx-desc">云机工作规则（40GB 服务器 / 构建 / swap）</div>
+                <div class="ctx-desc">构建 / swap / 磁盘预算</div>
                 <div class="ctx-meta"><span><b>2,412</b> tok</span><span>~/work/AGENTS.md</span></div>
-              </div>
-              <div class="ctx-card">
-                <div class="ctx-head"><span id="ic-skills"></span>Skills 注入<span class="chip" id="d-skills-chip">14 个可用 · 0 注入</span></div>
-                <div class="ctx-desc">skills 按需触发；命中时其 SKILL.md 全文注入 prompt。</div>
-                <div class="ctx-meta"><span>可用 <b>14</b></span><span>本会话已触发 <b id="d-skills-used">m01-ownership</b></span></div>
               </div>
             </div>
 
@@ -268,11 +258,11 @@
                 <span class="chip">read</span><span class="chip">edit</span><span class="chip">bash</span><span class="chip neutral">todo · 关</span><span class="chip">webfetch</span>
               </div>
               <div class="ctx-card" style="margin-top:8px">
-                <div class="ctx-head"><span id="ic-ext"></span>生效扩展<span class="chip neutral">4</span></div>
+                <div class="ctx-head"><span id="ic-ext"></span>extensions<span class="chip neutral">4</span></div>
                 <div class="ctx-desc">rpi-todo · rpi-webfetch · rpi-lens · rpi-run-stats</div>
               </div>
               <div class="ctx-card">
-                <div class="ctx-head"><span id="ic-mcp"></span>MCP 服务器<span class="chip neutral">1</span></div>
+                <div class="ctx-head"><span id="ic-mcp"></span>MCP<span class="chip neutral">1</span></div>
                 <div class="ctx-desc">context7（stdio）· 8 个工具</div>
               </div>
             </div>

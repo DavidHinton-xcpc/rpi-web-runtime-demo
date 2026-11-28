@@ -4,7 +4,6 @@
   var details = document.getElementById("panel-details");
   var tSettings = document.getElementById("t-settings");
   var tDetails = document.getElementById("t-details");
-  var tTrace = document.getElementById("t-trace");
 
   function show(which) {
     var showDetails = which === "details";
@@ -12,23 +11,16 @@
     details.hidden = !showDetails;
     tSettings.classList.toggle("on", !showDetails);
     tDetails.classList.toggle("on", showDetails);
-    tTrace.classList.toggle("on", showDetails);
-    if (showDetails) {
-      var sec = document.getElementById("d-trace-sec");
-      if (which === "trace" && sec) sec.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
   }
   tSettings.addEventListener("click", function () { show("settings"); });
   tDetails.addEventListener("click", function () { show("details"); });
-  tTrace.addEventListener("click", function () { show("details"); show("trace"); });
   document.getElementById("details-btn").addEventListener("click", function () { show("details"); });
   document.getElementById("open-runtime").addEventListener("click", function () {
     window.RDDropdown.closeAll(null);
     show("settings");
   });
   document.getElementById("close-settings").addEventListener("click", function () { settings.hidden = true; tSettings.classList.remove("on"); });
-  document.getElementById("close-details").addEventListener("click", function () { details.hidden = true; tDetails.classList.remove("on"); tTrace.classList.remove("on"); });
-  document.getElementById("a-open-trace").addEventListener("click", function () { show("trace"); });
+  document.getElementById("close-details").addEventListener("click", function () { details.hidden = true; tDetails.classList.remove("on"); });
 
   /* dropdown menus (portal popover, same approach as rpi-web Dropdown) */
   window.RDDropdown.register("model-btn", "model-dd");
