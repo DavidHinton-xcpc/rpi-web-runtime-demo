@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>rpi-web 运行时设置 / 明细 / 执行轨迹 · 重设计 Demo</title>
+<link rel="stylesheet" href="replica.css"/>
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:16px;display:flex;flex-direction:column;gap:8px}
+.card h3{margin:0;font-size:14px}
+.card p{margin:0;font-size:12px;color:var(--muted);line-height:1.7}
+.card .go{margin-top:auto;padding-top:6px}
+.card .go a{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
+.tagline{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:10px;padding:2px 8px;border-radius:999px;background:var(--blue-soft);color:var(--blue-text);font-weight:600}
+.tag.gray{background:var(--hover);color:var(--muted)}
+.evidence h3{display:flex;align-items:center;gap:8px}
+.matrix{margin-top:10px}
+.matrix th{text-align:left}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.flow b{color:var(--text);font-weight:550}
+.flow .arrow{color:var(--blue-text)}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div><strong>运行时设置 / 明细 / 执行轨迹 · 重设计 Demo</strong></div>
+  <div class="theme-mode" role="group" aria-label="主题">
+    <button aria-pressed="true" data-t="system">随系统</button>
+    <button aria-pressed="false" data-t="light">浅色</button>
+    <button aria-pressed="false" data-t="dark">深色</button>
+  </div>
+</header>
+<main class="demo">
+  <p class="intro">针对 rpi-web（rpi-extension <code>packages/rpi-web</code>，2026-11-28 main）运行时界面的三个问题——运行时设置与明细同页混杂、标题「运行时与上下文」名不副实、执行轨迹独占顶部入口——制作的现状复刻与两套整改方案。全部页面 1:1 使用 rpi-web 的 design token 与组件样式（明暗主题、系统跟随可切换）。</p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="tagline"><span class="tag gray">现状复刻</span></div>
+      <h3>current.html</h3>
+      <p>按 main 分支 1:1 复刻：标题「运行时与上下文」，设置、朗读、供应商、工具、17 行诊断统计同页；顶部执行轨迹按钮 + footer「明细」都打开这同一个面板。红色角标对应问题清单（附源码行号）。</p>
+      <div class="go"><a href="current.html">打开 →</a></div>
+    </div>
+    <div class="card">
+      <div class="tagline"><span class="tag">方案 A · 推荐</span><span class="tag gray">双右栏互斥</span></div>
+      <h3>demo-a.html</h3>
+      <p>「运行时设置」只留可调项（模型 / 思考 / 工具 / 新会话默认值）；footer「明细」打开独立的「会话明细」页：用量、模型、system prompt 构成、工具与扩展、诊断、执行轨迹并入。设置 ↔ 明细实时联动，可交互试用。</p>
+      <div class="go"><a href="demo-a.html">打开 →</a></div>
+    </div>
+    <div class="card">
+      <div class="tagline"><span class="tag">方案 B</span><span class="tag gray">单面板三 Tab</span></div>
+      <h3>demo-b.html</h3>
+      <p>保持一个右栏容器（改动最小），内部「设置 / 明细 / 轨迹」三个 Tab。footer「明细」直达明细 Tab；顶部轨迹按钮移除、变成 Tab 3。窄面板空间是相对 A 的让步。</p>
+      <div class="go"><a href="demo-b.html">打开 →</a></div>
+    </div>
+  </div>
+
+  <div class="evidence">
+    <h3>现状问题 → 方案映射</h3>
+    <table class="matrix">
+      <thead><tr><th>问题（current 页角标）</th><th>源码证据</th><th>A 方案</th><th>B 方案</th></tr></thead>
+      <tbody>
+        <tr><td>① 面板标题「运行时与上下文」vs 入口「运行时设置」，一名两叫</td><td><code>i18n.ts:455</code> · <code>App.tsx:9333</code> · <code>App.tsx:8333</code></td><td>标题改为「运行时设置」</td><td>同左</td></tr>
+        <tr><td>② 「自动朗读」等本地偏好与展示项混在面板顶部</td><td><code>App.tsx:9404-9421</code></td><td>归入「新会话默认值」组</td><td>归入设置 Tab 的默认值组</td></tr>
+        <tr><td>③ 17 行只读诊断统计塞进设置面板；footer「明细」打开的也是它</td><td><code>App.tsx:5592-5680</code> · <code>App.tsx:7927</code> → <code>7985</code></td><td>整体迁往独立「会话明细」页</td><td>迁往明细 Tab</td></tr>
+        <tr><td>④ 执行轨迹独占顶部工具栏入口，与面板互斥抢位</td><td><code>App.tsx:6885-6896</code> · <code>ExecutionTracePanel.tsx</code></td><td>按钮移除，轨迹并入明细页底部区块</td><td>按钮移除，轨迹成为 Tab 3</td></tr>
+        <tr><td>⑤ 工具目录只有原生扁平名单，skills / extension 工具不可见</td><td><code>App.tsx:9560-9591</code>（<code>get_available_tools</code>）</td><td>明细页按来源分组展示（原生 / 扩展 / MCP）</td><td>同左（明细 Tab）</td></tr>
+        <tr><td>⑥ 上下文只有用量条，system prompt / AGENTS.md / skills 构成无处可看</td><td><code>App.tsx:9451-9470</code></td><td>明细页「System Prompt 构成」卡片（含 token 估算）</td><td>同左（明细 Tab）</td></tr>
+      </tbody>
+    </table>
+    <div class="flow">交互关系：<b>运行时设置</b>（调整默认值）<span class="arrow">→</span> 结果反映到 <b>会话明细</b>（只读）<span class="arrow">→</span> 执行轨迹是明细的一部分，顶部入口移除</div>
+  </div>
+
+  <div class="evidence">
+    <h3>实现说明</h3>
+    <table>
+      <tbody>
+        <tr><td style="width:130px">设计 token</td><td>逐值取自 <code>frontend/src/styles.css</code> <code>:root</code> 与 <code>[data-theme="dark"]</code>（颜色、圆角、阴影、字号）。</td></tr>
+        <tr><td>组件样式</td><td><code>inspector</code> / <code>stat-row</code> / <code>context-bar</code> / <code>composer</code> / <code>slim-metrics</code> / <code>dropdown-popover</code> / 执行轨迹 <code>trace-*</code> 均按源码同名类 1:1 还原；图标取自项目锁定的 <code>lucide-react 0.468.0</code> 原始路径。</td></tr>
+        <tr><td>下拉菜单</td><td>与真实 <code>Dropdown</code> 相同的 portal + fixed 定位实现（<code>App.tsx:8170</code>），打开时关闭其它菜单、Esc / 点击外部关闭。</td></tr>
+        <tr><td>数据</td><td>全部为演示数据；交互（选模型 / 切思考 / 工具开关 → 明细联动）为前端模拟，用于演示「设置调整 → 明细体现」的目标行为。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="site">rpi-web 运行时重设计 demo · 2026-11-28 · 演示数据不发送任何请求</footer>
+</main>
+<script src="replica.js"></script>
+</body>
+</html>

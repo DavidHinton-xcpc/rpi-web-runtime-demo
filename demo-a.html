@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>方案 A · 设置与明细分离 · rpi-web 运行时</title>
+<link rel="stylesheet" href="replica.css"/>
+<style>
+.stage{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg);box-shadow:var(--shadow)}
+.stage-note{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line);background:var(--soft)}
+.stage-note b{color:var(--text);font-weight:600}
+.frame{height:min(680px,78vh)}
+.frame .workspace{height:100%}
+.changes{margin:18px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px 16px}
+.changes h3{margin:0 0 8px;font-size:13px}
+.changes ol{margin:0;padding-left:18px}
+.changes li{font-size:12px;line-height:1.9;color:var(--muted)}
+.changes li b{color:var(--text)}
+.changes code{font-size:11px}
+.try{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.try button{font-size:12px;padding:7px 12px}
+.try button.on{border-color:var(--blue);color:var(--blue-text);font-weight:600}
+/* details: context source cards */
+.ctx-card{border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:9px 11px;margin-top:6px}
+.ctx-card .ctx-head{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600}
+.ctx-card .ctx-head svg{color:var(--muted);flex-shrink:0}
+.ctx-card .ctx-head .chip{margin-left:auto}
+.ctx-card .ctx-desc{font-size:11px;color:var(--muted);line-height:1.6;margin-top:3px}
+.ctx-card .ctx-meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:10px;color:var(--muted);margin-top:5px;font-variant-numeric:tabular-nums}
+.ctx-card .ctx-meta b{color:var(--text);font-weight:550}
+/* sections inside details */
+.d-sec{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.d-sec .panel-heading{min-height:32px}
+.d-sec .panel-heading h3{font-size:11px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0;display:inline-flex;align-items:center;gap:6px}
+.d-sec .panel-heading h3 svg{color:var(--muted)}
+.d-sec .hint{font-size:11px;color:var(--muted);margin:4px 0 6px;line-height:1.6}
+/* settings panel refinements */
+.default-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.default-row .dr-label{min-width:0}
+.default-row .dr-label small{display:block;color:var(--muted);font-size:10.5px;margin-top:2px;line-height:1.5}
+.default-row select{font-size:12px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--text);outline:none;max-width:150px}
+.pill-group{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;font-size:11px;border:1px solid var(--line);border-radius:999px;background:var(--bg);cursor:pointer;color:var(--text)}
+@media (hover:hover){.pill:hover{background:var(--hover)}}
+.pill[aria-pressed="true"]{background:var(--blue-soft);border-color:color-mix(in srgb,var(--blue) 45%,var(--line));color:var(--blue-text);font-weight:600}
+.pill svg{flex-shrink:0}
+.trace-mini{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);border:1px dashed var(--line);border-radius:8px;padding:9px 11px;margin-top:6px}
+.trace-mini svg{color:var(--blue-text);flex-shrink:0}
+.trace-mini b{color:var(--text);font-weight:550}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div><strong>方案 A · 设置 / 明细分离</strong> <a class="back" href="index.html">← 返回总览</a></div>
+  <div class="theme-mode" role="group" aria-label="主题">
+    <button aria-pressed="true" data-t="system">随系统</button>
+    <button aria-pressed="false" data-t="light">浅色</button>
+    <button aria-pressed="false" data-t="dark">深色</button>
+  </div>
+</header>
+<main class="demo">
+  <p class="intro">推荐方案。同一个工作台，两块右栏互斥：<b>运行时设置</b>（title 改名，只留可调项 + 默认值管理）与<b>会话明细</b>（只读，完整上下文 + 执行轨迹并入）。footer 的「明细」只打开明细页；调整设置的结果同步反映在明细里。</p>
+  <div class="try" id="trybar">
+    <button type="button" id="t-settings" class="on">右侧：运行时设置</button>
+    <button type="button" id="t-details">右侧：会话明细（footer「明细」）</button>
+    <button type="button" id="t-trace">明细 → 执行轨迹区块</button>
+  </div>
+
+  <div class="stage" style="margin-top:12px">
+    <div class="stage-note"><b>完整工作台</b> · 顶部工具栏已无执行轨迹按钮 · footer「明细」打开「会话明细」面板</div>
+    <div class="frame">
+    <div class="workspace">
+      <aside class="sidebar">
+        <div class="sidebar-brand"><span class="brand-mark"><img src="rpi-logo.png" alt=""/></span><span>rpi</span><span class="brand-version">v1.100.0</span></div>
+        <button class="new-chat" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg> 新会话 <kbd>Ctrl N</kbd></button>
+        <div class="search-field"><span id="s-ic"></span><input placeholder="搜索会话（Ctrl K）"/></div>
+        <div class="recent-label"><span id="clock-ic"></span>最近 <span class="count">2</span></div>
+        <div class="session-list">
+          <button class="session-row" type="button" aria-current="true"><span class="session-title">运行时设置重构讨论</span><span class="session-date">Nov 28</span></button>
+          <button class="session-row" type="button"><span class="session-title">上下文明细原型</span><span class="session-date">Nov 28</span></button>
+        </div>
+        <div class="sidebar-footer"><button class="sidebar-settings" type="button"><span id="set-ic"></span>设置 <kbd>Ctrl ,</kbd></button></div>
+      </aside>
+
+      <div class="main-content">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <button class="icon-button" type="button" aria-label="切换边栏" id="panel-ic"></button>
+            <div class="breadcrumb"><span class="breadcrumb-project">demo project</span><span class="breadcrumb-separator">·</span><h1>运行时设置重构讨论</h1></div>
+          </div>
+          <div class="toolbar-actions">
+            <span class="connection"><span class="status-dot"></span>ready</span>
+            <button class="icon-button" type="button" aria-label="会话大纲"></button>
+          </div>
+        </div>
+
+        <div class="chat-layout">
+          <div class="conversation-column">
+            <div class="transcript">
+              <div class="message-list">
+                <div class="message user">
+                  <div class="message-heading"><strong>You</strong></div>
+                  <div class="message-body"><div class="plain-message"><p>把运行时设置和明细拆开：设置只留可调项，明细给完整上下文。</p></div></div>
+                </div>
+                <div class="message">
+                  <div class="message-heading"><span class="agent-mark"><img src="rpi-logo.png" alt=""/></span><strong>rpi</strong></div>
+                  <div class="message-body">
+                    <div class="plain-message">
+                      <p>方案 A 的联动关系：</p>
+                      <p>· 设置里改模型 / 思考深度 / 工具开关 → 明细的「模型」「工具」「令牌」同步变化；<br/>· footer「明细」固定打开只读明细页；<br/>· 执行轨迹并入明细底部，顶部按钮移除。</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="composer-area">
+              <form class="composer" onsubmit="return false">
+                <div class="composer-path"><span id="folder-ic"></span>~/work/demo</div>
+                <textarea placeholder="发送消息，或输入 / 查看命令…" rows="2"></textarea>
+                <div class="composer-footer">
+                  <div class="composer-options">
+                    <button class="composer-attach" type="button" aria-label="附件"><span id="clip-ic"></span></button>
+                    <div class="composer-runtime-controls">
+                      <div class="menu-anchor">
+                        <button class="composer-model" type="button" id="model-btn" aria-expanded="false"><span>MiniMax M2.5</span><span id="chev-ic"></span></button>
+                        <div class="dropdown-popover" id="model-dd" role="listbox" hidden>
+                          <button class="dropdown-item slim-model-runtime" type="button" id="open-runtime">
+                            <span class="slim-model-runtime-label"><span id="sliders-ic"></span>运行时设置</span>
+                            <span class="slim-model-runtime-hint">默认模型与工具 <span id="chev-ic2"></span></span>
+                          </button>
+                          <div class="dropdown-group">
+                            <div class="dropdown-group-label">minimax</div>
+                            <button class="dropdown-item" type="button" role="option" aria-selected="true" data-model="MiniMax M2.5"><span>MiniMax M2.5</span><span class="ck"></span></button>
+                            <button class="dropdown-item" type="button" role="option" aria-selected="false" data-model="abab7-preview"><span>abab7-preview</span></button>
+                          </div>
+                          <div class="dropdown-group">
+                            <div class="dropdown-group-label">anthropic</div>
+                            <button class="dropdown-item" type="button" role="option" aria-selected="false" data-model="claude-opus-4.6"><span>claude-opus-4.6</span></button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="menu-anchor">
+                        <button class="composer-thinking" type="button" id="think-btn" aria-expanded="false"><span>思考：关</span><span id="chev-ic3"></span></button>
+                        <div class="dropdown-popover" id="think-dd" role="listbox" hidden>
+                          <button class="dropdown-item" type="button" role="option" aria-selected="true" data-think="关"><span>关</span><span class="ck"></span></button>
+                          <button class="dropdown-item" type="button" role="option" aria-selected="false" data-think="低"><span>低</span></button>
+                          <button class="dropdown-item" type="button" role="option" aria-selected="false" data-think="中"><span>中</span></button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="composer-controls"><button class="send-button" type="button" aria-label="发送"><span id="up-ic"></span></button></div>
+                </div>
+                <div class="composer-metrics slim-metrics" aria-label="缓存命中、上下文、会话工作">
+                  <span class="composer-metric" title="缓存命中"><span id="db-ic"></span><strong id="m-cache">63%</strong></span>
+                  <span class="composer-metric" title="上下文"><span id="gauge-ic"></span><strong id="m-ctx">38.1k / 200k</strong></span>
+                  <span class="composer-metric" title="会话工作"><span id="clock-ic2"></span><strong>12m 40s</strong></span>
+                  <button class="slim-metrics-more" type="button" id="details-btn">明细</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- ============ RIGHT SLOT: runtime settings (default) ============ -->
+          <aside class="inspector" id="panel-settings">
+            <div class="panel-heading">
+              <h2>运行时设置</h2>
+              <button class="icon-button" type="button" aria-label="关闭面板" id="close-settings"><span id="x-ic"></span></button>
+            </div>
+
+            <div class="panel-heading sub"><h3>本会话</h3></div>
+            <label for="a-model">模型</label>
+            <select class="settings-select" id="a-model">
+              <option selected>MiniMax M2.5（minimax）</option>
+              <option>abab7-preview（minimax）</option>
+              <option>claude-opus-4.6（anthropic）</option>
+            </select>
+            <label for="a-thinking">思考深度</label>
+            <select class="settings-select" id="a-thinking">
+              <option value="off" selected>关</option><option value="low">低</option><option value="mid">中</option><option value="high">高</option>
+            </select>
+
+            <div class="panel-heading sub"><h3>工具</h3></div>
+            <div class="tool-stack" id="a-tools">
+              <label class="tool-row"><span class="tool-name">read</span><span class="switch"><input type="checkbox" checked data-tool="read"/><span class="knob"></span></span></label>
+              <label class="tool-row"><span class="tool-name">edit</span><span class="switch"><input type="checkbox" checked data-tool="edit"/><span class="knob"></span></span></label>
+              <label class="tool-row"><span class="tool-name">bash</span><span class="switch"><input type="checkbox" checked data-tool="bash"/><span class="knob"></span></span></label>
+              <label class="tool-row"><span class="tool-name">todo</span><span class="switch"><input type="checkbox" data-tool="todo"/><span class="knob"></span></span></label>
+              <label class="tool-row"><span class="tool-name">webfetch</span><span class="switch"><input type="checkbox" checked data-tool="webfetch"/><span class="knob"></span></span></label>
+            </div>
+            <p class="muted">改动立即影响本会话，可用的工具集同步显示在明细里。</p>
+
+            <div class="panel-heading sub"><h3>新会话默认值</h3></div>
+            <div class="default-row">
+              <div class="dr-label">自动朗读新回复<small>朗读 TTS 输出（本浏览器）</small></div>
+              <span class="switch"><input type="checkbox" id="a-autoread" checked/><span class="knob"></span></span>
+            </div>
+            <div class="default-row">
+              <div class="dr-label">上下文压缩<small>超过阈值自动压缩历史</small></div>
+              <span class="switch"><input type="checkbox" id="a-compact" checked/><span class="knob"></span></span>
+            </div>
+            <div class="default-row">
+              <div class="dr-label">默认模型<small>记住本项目的模型选择</small></div>
+              <span class="switch"><input type="checkbox" id="a-mempref" checked/><span class="knob"></span></span>
+            </div>
+            <button type="button" class="danger-button" id="a-clearpref">清除本项目模型 / 思考偏好</button>
+            <p class="muted">默认值只作用于未来新会话；已有会话保持不变。</p>
+
+            <div class="d-sec">
+              <div class="panel-heading"><h3><span id="trace-ic-mini"></span>执行轨迹</h3></div>
+              <div class="trace-mini">最近一次运行 <b>5 步 · 5.00s</b><button type="button" style="margin-left:auto;font-size:11px;padding:5px 10px" id="a-open-trace">在明细中查看</button></div>
+            </div>
+          </aside>
+
+          <!-- ============ RIGHT SLOT: session details ============ -->
+          <aside class="inspector wide" id="panel-details" hidden>
+            <div class="panel-heading">
+              <h2>会话明细</h2>
+              <button class="icon-button" type="button" aria-label="关闭面板" id="close-details"><span id="x-ic2"></span></button>
+            </div>
+
+            <div class="panel-heading sub"><h3>用量</h3></div>
+            <div class="context-bar" title="38100 / 200000"><span class="context-fill" id="d-ctx-fill" style="width:19%"></span></div>
+            <p class="muted"><b id="d-ctx-num">38.1k / 200k · 19%</b>（估算） · 压缩阈值 150k · 保留 20k</p>
+            <div class="stat-row"><span>会话工作</span><strong>12m 40s</strong></div>
+            <div class="stat-row"><span>令牌（输入 / 输出）</span><strong id="d-tokens">398.2k / 14.5k</strong></div>
+            <div class="stat-row"><span>缓存读 / 命中</span><strong id="d-cache">251.4k / 63%</strong></div>
+            <div class="stat-row"><span>费用</span><strong id="d-cost">$1.9330</strong></div>
+
+            <div class="d-sec">
+              <div class="panel-heading"><h3>模型与思考</h3></div>
+              <div class="stat-row"><span>模型</span><strong id="d-model">MiniMax M2.5</strong></div>
+              <div class="stat-row"><span>思考深度</span><strong id="d-think">关</strong></div>
+              <div class="stat-row"><span>供应商</span><strong id="d-provider">minimax</strong></div>
+              <div class="stat-row"><span>上下文窗口</span><strong>200k</strong></div>
+              <div class="stat-row"><span>协议 / 结算</span><strong>0.13.0 · agent_settled</strong></div>
+            </div>
+
+            <div class="d-sec">
+              <div class="panel-heading"><h3>System Prompt 构成</h3></div>
+              <p class="hint">按注入顺序列出本次会话实际生效的 prompt 来源。</p>
+              <div class="ctx-card">
+                <div class="ctx-head"><span id="ic-base"></span>基础 system prompt<span class="chip neutral">内置</span></div>
+                <div class="ctx-desc">rpi agent 主提示词（含工具协议与安全规则）</div>
+                <div class="ctx-meta"><span><b>2,140</b> tok</span></div>
+              </div>
+              <div class="ctx-card">
+                <div class="ctx-head"><span id="ic-append"></span>APPEND_SYSTEM.md<span class="chip">项目 · 生效</span></div>
+                <div class="ctx-desc">pi-rust 云机开发约束（cargo 单进程 / target 缓存 / 释放边界）</div>
+                <div class="ctx-meta"><span><b>1,876</b> tok</span><span>.rpi/APPEND_SYSTEM.md</span></div>
+              </div>
+              <div class="ctx-card">
+                <div class="ctx-head"><span id="ic-agents"></span>AGENTS.md<span class="chip">父目录 · 生效</span></div>
+                <div class="ctx-desc">云机工作规则（40GB 服务器 / 构建 / swap）</div>
+                <div class="ctx-meta"><span><b>2,412</b> tok</span><span>~/work/AGENTS.md</span></div>
+              </div>
+              <div class="ctx-card">
+                <div class="ctx-head"><span id="ic-skills"></span>Skills 注入<span class="chip" id="d-skills-chip">14 个可用 · 0 注入</span></div>
+                <div class="ctx-desc">skills 按需触发；命中时其 SKILL.md 全文注入 prompt。</div>
+                <div class="ctx-meta"><span>可用 <b>14</b></span><span>本会话已触发 <b id="d-skills-used">m01-ownership</b></span></div>
+              </div>
+            </div>
+
+            <div class="d-sec">
+              <div class="panel-heading"><h3>工具与扩展</h3></div>
+              <div class="chip-row" id="d-tools">
+                <span class="chip">read</span><span class="chip">edit</span><span class="chip">bash</span><span class="chip neutral">todo · 关</span><span class="chip">webfetch</span>
+              </div>
+              <div class="ctx-card" style="margin-top:8px">
+                <div class="ctx-head"><span id="ic-ext"></span>生效扩展<span class="chip neutral">4</span></div>
+                <div class="ctx-desc">rpi-todo · rpi-webfetch · rpi-lens · rpi-run-stats</div>
+              </div>
+              <div class="ctx-card">
+                <div class="ctx-head"><span id="ic-mcp"></span>MCP 服务器<span class="chip neutral">1</span></div>
+                <div class="ctx-desc">context7（stdio）· 8 个工具</div>
+              </div>
+            </div>
+
+            <div class="d-sec">
+              <div class="panel-heading"><h3>会话诊断</h3></div>
+              <div class="stat-row"><span>会话 ID</span><strong class="mono">3fa9c2e1</strong></div>
+              <div class="stat-row"><span>叶子 ID</span><strong class="mono">71be04cf</strong></div>
+              <div class="stat-row"><span>观测事件</span><strong>486</strong></div>
+              <div class="stat-row"><span>工具调用</span><strong id="d-toolcalls">31</strong></div>
+              <div class="stat-row"><span>历史操作</span><strong>57</strong></div>
+            </div>
+
+            <div class="d-sec" id="d-trace-sec">
+              <div class="panel-heading"><h3>执行轨迹</h3><button class="icon-button" type="button" style="width:24px;height:24px" aria-label="展开轨迹" title="展开"><span id="max-ic"></span></button></div>
+              <div class="trace-embed">
+                <div class="trace-group-row-wrap">
+                  <div class="trace-observation"><div class="trace-caret-slot"></div>
+                    <button class="trace-row-select" type="button"><span class="trace-row-name"><span id="act-ic"></span><span class="trace-step-name">观测运行 · 5 步</span><span class="trace-count">5</span><span class="trace-status trace-status--completed">Completed</span></span>
+                    <span class="trace-time-cell"><span class="trace-time-track"><span class="trace-time-bar" style="left:0;width:100%"></span></span><span class="trace-time-label">5.00 s</span></span></button>
+                  </div>
+                  <div class="trace-observation trace-indent-1"><div class="trace-caret-slot"></div>
+                    <button class="trace-row-select" type="button"><span class="trace-row-name"><span id="bot-ic"></span><span class="trace-step-name">LLM · MiniMax M2.5</span><span class="trace-status trace-status--completed">完成</span></span>
+                    <span class="trace-time-cell"><span class="trace-time-track"><span class="trace-time-bar" style="left:0;width:4%"></span></span><span class="trace-time-label">210 ms</span></span></button>
+                  </div>
+                  <div class="trace-observation trace-indent-1"><div class="trace-caret-slot"></div>
+                    <button class="trace-row-select" type="button"><span class="trace-row-name"><span id="wr-ic"></span><span class="trace-step-name">工具 · bash</span><span class="trace-longest">最长</span><span class="trace-status trace-status--completed">完成</span></span>
+                    <span class="trace-time-cell"><span class="trace-time-track"><span class="trace-time-bar" style="left:2%;width:96%"></span></span><span class="trace-time-label">4.79 s</span></span></button>
+                  </div>
+                  <div class="trace-observation trace-indent-1"><div class="trace-caret-slot"></div>
+                    <button class="trace-row-select" type="button"><span class="trace-row-name"><span id="bot2-ic"></span><span class="trace-step-name">LLM · 最终回复</span><span class="trace-status trace-status--completed">完成</span></span>
+                    <span class="trace-time-cell"><span class="trace-time-track"><span class="trace-time-bar" style="left:1%;width:6%"></span></span><span class="trace-time-label">310 ms</span></span></button>
+                  </div>
+                </div>
+                <p class="trace-legend" style="border-top:0;padding:8px 2px 0">仅统计已加载消息与已观测事件；未知耗时不视为 0。</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <div class="changes">
+    <h3>与现状的差异（A 方案怎么改）</h3>
+    <ol>
+      <li><b>标题改名</b> — <code>runtimeAndContext</code> → 「运行时设置」（<code>i18n.ts:455</code> 改词条），与模型菜单入口（<code>App.tsx:8333</code>）同名。</li>
+      <li><b>面板只留可调项</b> — 「自动朗读」「偏好记忆」「管理供应商」全部移出；autoRead 归入「新会话默认值」组。只读统计（协议/令牌/费用等 17 行，<code>App.tsx:5592-5680</code>）整体迁往明细页。</li>
+      <li><b>明细独立成页</b> — footer「明细」（<code>App.tsx:7927</code>）改为打开 <code>SessionDetailsPanel</code>：用量、模型、system prompt 构成、工具/扩展、诊断。</li>
+      <li><b>执行轨迹并入明细</b> — 顶部 <code>Activity</code> 按钮（<code>App.tsx:6885</code>）删除；<code>ExecutionTrace</code> 作为明细页最后一个 section（内嵌紧凑模式，可展开全高）。</li>
+      <li><b>设置 → 明细联动</b> — 改模型 / 思考 / 工具开关后，明细页对应行即时更新（本页可试）。</li>
+    </ol>
+  </div>
+
+  <footer class="site">演示数据 · 交互为前端模拟 · 方案 A 2026-11-28</footer>
+</main>
+<script src="replica.js"></script>
+<script src="dropdown.js"></script>
+<script src="demo-common.js"></script>
+<script src="demo-a.js"></script>
+</body>
+</html>
